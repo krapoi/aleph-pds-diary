@@ -52,7 +52,8 @@ service cloud.firestore {
     }
     match /logs/{id} {
       allow read: if true;
-      allow create: if validLog(request.resource.data);
+      allow create, update: if (resource == null || request.resource.data.task == resource.data.task)
+        && validLog(request.resource.data);
       function validLog(d) {
         return base(d) && d.keys().hasOnly(['task','from','to','minutes','reason','version','updated'])
           && get(/databases/$(database)/documents/tasks/$(d.task)).data.deleted == false
@@ -62,7 +63,8 @@ service cloud.firestore {
     }
     match /reviews/{id} {
       allow read: if true;
-      allow create: if base(request.resource.data) && request.resource.data.keys().hasOnly(['plan','note','improve','version','updated'])
+      allow create, update: if (resource == null || request.resource.data.plan == resource.data.plan)
+        && base(request.resource.data) && request.resource.data.keys().hasOnly(['plan','note','improve','version','updated'])
         && planExists(request.resource.data.plan) && validText(request.resource.data.note) && validText(request.resource.data.improve);
     }
   }

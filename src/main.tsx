@@ -68,6 +68,7 @@ function App(){
    perform(async()=>{
      const id=await save(kind,v,old)
      if(kind==='plans'){select(id);go(0)}
+     if(kind==='reviews'||kind==='logs')select(edit.plan??task?.plan)
      if(kind==='tasks'){search('');choose('전체')}
      open(null)
    })
@@ -76,9 +77,16 @@ function App(){
    const url=URL.createObjectURL(new Blob([JSON.stringify({timezone:'Asia/Seoul',unit:'minutes',...data},null,2)],{type:'application/json'}))
    const link=document.createElement('a');link.href=url;link.download='harugyeol-'+now.slice(0,10)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
  }
+ const renderLogs=(task:Row)=>entries(task).map(log=>(
+   <div className="line item" key={log.id}>
+     <span>{log.from.replace('T',' ')} ~ {log.to.replace('T',' ')} · {log.minutes}분
+       {log.reason&&' · 막힘 '+log.reason}</span>
+     <button disabled={busy} onClick={()=>open({kind:'logs',old:log,task})}>실행 기록 수정</button>
+   </div>
+ ))
  const details=(t:Row)=><div className="item" key={t.id}>
    <div className="line"><strong>{t.title}</strong><span>{t.done?'완료':'진행 중'} · 예상 {t.minutes}분</span></div>
-   {entries(t).map(l=><p key={l.id}>{l.from.replace('T',' ')} ~ {l.to.replace('T',' ')} · {l.minutes}분 {l.reason&&' · 막힘 '+l.reason}</p>)}
+   {renderLogs(t)}
  </div>
  const numbers:Record<string,number>={'계획':tasks.length,'완료':stats.completed.length,'지연':stats.late.length,'막힘':stats.blocked.length,'예상':stats.expected,'실제':stats.actual,'차이':stats.difference}
  return <>
@@ -94,7 +102,7 @@ function App(){
  <nav>{modes.map((label,i)=><button key={label} aria-pressed={mode===i} onClick={()=>go(i)}>{['Plan','Do','See'][i]} · {label}</button>)}</nav>
  {mode===0&&<section><div className="line"><h2>계획 상세</h2><button onClick={()=>open({kind:'plans',old:plan})}>계획 수정</button></div>
  <small>성공 기준</small><h3>{plan.goal}</h3><p>계획 예상 시간 {plan.minutes}분</p>{plan.improvement&&<p>이전 회고에서 반영한 점 · {plan.improvement}</p>}
- <details><summary>수정 이력 · {plan.version}개 버전</summary>{data.revisions.filter(r=>r.plan===plan.id).sort((a,b)=>a.version-b.version).map(r=><div className="item" key={r.id}><b>{r.version===1?'최초 계획':'수정 '+(r.version-1)} · {r.title}</b><p>{r.start} ~ {r.end} · {r.priority} · {r.minutes}분</p>{r.goal}</div>)}</details>
+ <details><summary>수정 이력 · {plan.version}개 버전</summary>{data.revisions.filter(r=>r.plan===plan.id).sort((a,b)=>a.version-b.version).map(r=><div className="item" key={r.id}><b>{r.version===1?'최초 계획':'수정 '+(r.version-1)} · {r.title}</b><p>{r.start} ~ {r.end} · {r.priority} · {r.minutes}분</p>{r.goal}{r.improvement&&<p>반영한 개선점 · {r.improvement}</p>}</div>)}</details>
  <button className="primary" onClick={()=>go(1)}>할 일 관리 <ChevronRight/></button></section>}
  {mode===1&&<section><div className="line"><h2>할 일 {visible.length}개</h2><button className="primary" onClick={()=>open({kind:'tasks',plan:plan.id})}><Plus/>할 일 추가</button></div>
  <div className="tools"><input type="search" aria-label="검색" placeholder="제목 또는 태그 검색" value={query} onChange={e=>search(e.target.value)}/>
@@ -106,15 +114,25 @@ function App(){
  <div className="line"><h3>{t.title}</h3><button disabled={busy} onClick={()=>perform(async()=>{await complete(t);await new Promise(resolve=>setTimeout(resolve,550))})}><Check/>{t.done?'완료 취소':'완료'}</button></div>
  <p>{t.due} 마감 · {t.priority} · #{t.tag} · 예상 {t.minutes}분 · {t.done?'완료':'진행 중'}</p>
  <div className="tools"><button onClick={()=>open({kind:'logs',task:t})}><Clock3/>실행 기록</button><button onClick={()=>open({kind:'tasks',old:t,plan:t.plan})}>수정</button><button disabled={busy} onClick={()=>{if(confirm('이 할 일을 목록과 집계에서 제외할까요?'))perform(()=>save('tasks',{deleted:true},t))}}>삭제</button></div>
- {entries(t).map(l=><p key={l.id}>{l.from.replace('T',' ')} ~ {l.to.replace('T',' ')} · {l.minutes}분 {l.reason&&' · 막힘 '+l.reason}</p>)}</article>)}</section>}
+ {renderLogs(t)}</article>)}</section>}
  {mode===2&&<section><div className="line"><h2>기간 회고</h2><button className="primary" onClick={()=>open({kind:'reviews',plan:plan.id})}>회고 작성</button></div>
  <p>선택한 계획에 속한 할 일 기준 · 차이 = 실제 − 예상</p>
  <div className="metrics">{Object.entries(numbers).map(([name,n])=><button key={name} aria-pressed={metric===name} onClick={()=>{inspect(name);document.getElementById('basis')?.focus()}}>{name}<strong>{name==='차이'&&n>0?'+':''}{n}{groups[name]?'건':'분'}</strong></button>)}</div>
  <div id="basis" tabIndex={-1}><h3>{metric} 근거 기록</h3>{(groups[metric]??tasks).map(details)}{!(groups[metric]??tasks).length&&<p>해당 기록이 없습니다.</p>}</div>
- <h2>회고 노트</h2>{reviews.map(r=><div key={r.id} className="item"><p>{r.note}</p><strong>{r.improve}</strong><p><button onClick={()=>open({kind:'plans',source:r})}>개선점을 다음 계획에 반영</button></p></div>)}</section>}
+ <h2>회고 노트</h2>{reviews.map(r=><div key={r.id} className="item"><p>{r.note}</p><strong>{r.improve}</strong>
+ <div className="tools">
+   <button disabled={busy} onClick={()=>open({kind:'reviews',old:r,plan:r.plan})}>회고 수정</button>
+   {plans.filter(p=>p.review===r.id && p.improvement!==r.improve).map(p=>
+     <button key={p.id} disabled={busy} onClick={()=>perform(()=>save('plans',{improvement:r.improve},p))}>
+       ‘{p.title}’에 수정한 개선점 반영
+     </button>)}
+ </div>
+ <p><button onClick={()=>open({kind:'plans',source:r})}>개선점을 다음 계획에 반영</button></p></div>)}</section>}
  </>}
  </main>
  {edit&&<dialog open aria-label="기록 작성"><form onSubmit={submit}><h2>{({plans:'계획',tasks:'할 일',reviews:'회고',logs:'실행 기록'})[edit.kind]} {edit.old?'수정':'등록'}</h2>
+ {edit.kind==='reviews'&&edit.old&&plans.some(p=>p.review===edit.old?.id)&&
+   <p>연결된 계획은 저장 후 회고 노트에서 따로 갱신할 수 있습니다.</p>}
  {edit.task&&<p>{edit.task.title}</p>}{edit.source&&<p>반영할 개선점 · {edit.source.improve}</p>}
  {forms[edit.kind].map(key=><label key={key}>{fields[key]}<input name={key} required={key!=='reason'} maxLength={500} type={['start','end','due'].includes(key)?'date':['from','to'].includes(key)?'datetime-local':key==='minutes'?'number':'text'} min={key==='minutes'?1:undefined} defaultValue={edit.old?.[key]??''}/></label>)}
  {['plans','tasks'].includes(edit.kind)&&<label>우선순위<select name="priority" defaultValue={edit.old?.priority??'보통'}>{priority.map(p=><option key={p}>{p}</option>)}</select></label>}
