@@ -1,5 +1,11 @@
 # 하루결 · Plan–Do–See
 
-React와 Firestore 기반의 계획·실행·회고 다이어리입니다. 날짜와 실행 시각은 서울 기준이며 시간은 분 단위입니다.
+[다이어리 열기](https://aleph-pds-diary.web.app/)
 
-Node.js 24와 pnpm 환경에서 `pnpm install`, `node --test`, `pnpm run build` 순으로 실행합니다. 데이터 관계는 contracts/pds-schema-v2.json에 있습니다. 배포 전 Firestore 접근 정책 확인이 필요합니다.
+로그인 없이 읽고 수정하는 과제 6 공개 공간입니다. 공개 가능한 내용만 입력하세요. 할 일 삭제는 목록과 집계에서 제외하는 방식입니다. 계획 수정 이력은 별도 문서에 보존합니다.
+
+1. 계획을 등록하고 수정 이력에서 첫 버전을 확인합니다.
+2. 실행에서 할 일을 추가하고 시작·종료 시각과 막힘 사유를 기록합니다. 완료와 취소는 같은 할 일 ID의 상태를 갱신합니다.
+3. 회고에서 집계값을 눌러 근거를 확인하고 개선점을 다음 계획에 반영합니다. 전체 내보내기는 모든 공개 기록을 JSON으로 저장합니다.
+
+Node.js 24, pnpm 환경에서 `pnpm install`, `node --test`, `pnpm run build` 순으로 실행합니다. 실행 시각은 KST, 소요 시간은 분 단위입니다. 스키마는 contracts/pds-schema-v2.json에 있습니다. 로컬 실행도 공개 Firestore에 연결됩니다.

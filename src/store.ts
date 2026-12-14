@@ -1,5 +1,5 @@
 import {initializeApp} from 'firebase/app'
-import {getFirestore, collection, doc, onSnapshot, runTransaction} from 'firebase/firestore'
+import {getDocFromServer, getFirestore, collection, doc, onSnapshot, runTransaction} from 'firebase/firestore'
 const app = initializeApp({projectId:'aleph-pds-diary',appId:'1:484998643339:web:6dfe2b6c07ac176747de8e'})
 const db = getFirestore(app)
 const names = ['plans','revisions','tasks','logs','completions','reviews'] as const
@@ -40,6 +40,8 @@ export async function complete(task:Row){
     const updated=new Date().toISOString()
     tx.update(ref,{done,updated,version:task.version+1})
     tx.set(doc(db,'completions',task.id),{task:task.id,done,updated})
+  }).catch(async error=>{
+    const stored=(await getDocFromServer(ref)).data()
+    if(stored?.version!==task.version+1 || stored.done!==!task.done) throw error
   })
 }
-

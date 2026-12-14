@@ -103,7 +103,7 @@ function App(){
  <small>같은 순위는 ID 오름차순 · 시간은 분 단위</small>
  {!visible.length&&<p>표시할 할 일이 없습니다.</p>}
  {visible.map(t=><article key={t.id} className="item">
- <div className="line"><h3>{t.title}</h3><button disabled={busy} onClick={()=>perform(()=>complete(t))}><Check/>{t.done?'완료 취소':'완료'}</button></div>
+ <div className="line"><h3>{t.title}</h3><button disabled={busy} onClick={()=>perform(async()=>{await complete(t);await new Promise(resolve=>setTimeout(resolve,550))})}><Check/>{t.done?'완료 취소':'완료'}</button></div>
  <p>{t.due} 마감 · {t.priority} · #{t.tag} · 예상 {t.minutes}분 · {t.done?'완료':'진행 중'}</p>
  <div className="tools"><button onClick={()=>open({kind:'logs',task:t})}><Clock3/>실행 기록</button><button onClick={()=>open({kind:'tasks',old:t,plan:t.plan})}>수정</button><button disabled={busy} onClick={()=>{if(confirm('이 할 일을 목록과 집계에서 제외할까요?'))perform(()=>save('tasks',{deleted:true},t))}}>삭제</button></div>
  {entries(t).map(l=><p key={l.id}>{l.from.replace('T',' ')} ~ {l.to.replace('T',' ')} · {l.minutes}분 {l.reason&&' · 막힘 '+l.reason}</p>)}</article>)}</section>}
@@ -123,3 +123,4 @@ function App(){
  </>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
+
