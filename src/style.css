@@ -1,0 +1,35 @@
+@import "tailwindcss";
+body{margin:0;background:#f4f5ef;color:#172f2b;font:16px/1.6 "Malgun Gothic",sans-serif;overflow-wrap:anywhere}
+.wrap{max-width:940px;margin:auto;padding:0 22px}
+header{background:white;border-bottom:1px solid #dfe5db;padding:16px 0}
+header b{font-size:22px;letter-spacing:-1px}
+svg{display:inline-block;width:19px;vertical-align:middle;margin-right:6px}
+.line,.tools,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tools{justify-content:flex-start;margin:12px 0}
+aside{background:#fff1cf;color:#654910;padding:13px 17px;font-size:14px;border-radius:10px;margin:22px 0}
+.title{margin:36px 0 24px}
+h1,h2,h3{font-weight:750;letter-spacing:-.045em}
+h1{font-size:36px}h2{font-size:22px}h3{font-size:18px}
+button,input,select{font:inherit;border-radius:9px;border:1px solid #cbd7d1;padding:9px 13px;background:white;max-width:100%}
+button,summary,select{cursor:pointer}
+button{font-size:15px;font-weight:650}
+button:hover{background:#e4eee6}
+button:disabled{opacity:.6}
+.primary,.primary:hover,button[aria-pressed=true]{background:#15634f;color:white;border-color:#15634f}
+section,form{background:white;border:1px solid #dfe5db;border-radius:18px;padding:clamp(16px,4vw,30px);margin-bottom:22px}
+.hero{background:#163e36;color:white}
+.hero select{background:#163e36;color:white;font-size:20px;font-weight:bold;border-color:#6a8d82;max-width:100%}
+progress{width:100%;height:12px;accent-color:#c6eb8c;margin:20px 0}
+nav{margin:20px 0}nav button{flex:1;padding:10px 3px}
+p,small,details{display:block;margin:12px 0;color:#52645e}
+small{font-size:14px}
+.item,details{border-top:1px solid #dfe5db;padding:16px 0}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:20px 0}
+.metrics strong{display:block;font-size:21px}
+#basis{padding:15px;background:#f4f7f2;border-radius:12px;margin-bottom:22px}
+dialog[open]{position:fixed;inset:0;background:#0b252490;width:100%;height:100%;max-width:none;max-height:none;overflow:auto;padding:5vh 15px;z-index:2}
+form{max-width:500px;margin:auto}
+label{display:block;font-size:15px;margin:10px 0}
+label input,label select{display:block;width:100%;margin-top:3px}
+[role=alert]{color:#9b301a}
+

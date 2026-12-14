@@ -1,0 +1,1 @@
+{"private":true,"type":"module","scripts":{"build":"vite build","test":"node --test"},"dependencies":{"@tailwindcss/vite":"^4.3.5","@types/react":"^19.3.3","@types/react-dom":"^19.3.0","firebase":"^13.5.0","lucide-react":"^1.91.0","react":"^19.3.1","react-dom":"^19.3.1","tailwindcss":"^4.3.5","typescript":"^7.0.2","vite":"^8.4.2"}}

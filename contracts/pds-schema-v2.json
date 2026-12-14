@@ -1,0 +1,62 @@
+{
+  "version": 2,
+  "timezone": "Asia/Seoul",
+  "dates": "YYYY-MM-DD KST, inclusive; overdue if due < KST today and incomplete",
+  "execution": "YYYY-MM-DDTHH:mm KST, minutes = to - from",
+  "updated": "UTC ISO 8601",
+  "id": "Firestore document ID",
+  "collections": {
+    "plans": [
+      "title",
+      "start",
+      "end",
+      "goal",
+      "priority",
+      "minutes",
+      "version",
+      "updated",
+      "review? -> reviews",
+      "improvement?"
+    ],
+    "revisions": [
+      "ID = plan_version",
+      "plan -> plans",
+      "immutable plan snapshot including version 1"
+    ],
+    "tasks": [
+      "plan -> plans",
+      "title",
+      "due",
+      "priority",
+      "tag",
+      "minutes",
+      "done",
+      "deleted",
+      "updated",
+      "version"
+    ],
+    "logs": [
+      "task -> tasks",
+      "from",
+      "to",
+      "minutes",
+      "reason",
+      "updated",
+      "version"
+    ],
+    "completions": [
+      "ID = task",
+      "task -> tasks",
+      "done",
+      "updated"
+    ],
+    "reviews": [
+      "plan -> plans",
+      "note",
+      "improve",
+      "version",
+      "updated"
+    ]
+  },
+  "aggregation": "Nondeleted tasks in selected plan. Blocked counted once per task with nonempty reason. Difference = log minutes minus task estimates."
+}
