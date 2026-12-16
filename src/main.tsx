@@ -1,7 +1,8 @@
+import {Gate,Account,Study} from './access'
 import React,{useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {BookOpen,Plus,Download,Check,ChevronRight,Clock3} from 'lucide-react'
-import {listen,save,complete,empty,type Row,type Kind} from './store'
+import {auth,listen,save,complete,empty,type Row,type Kind} from './store'
 import {kst,summarize} from './stats.mjs'
 import './style.css'
 
@@ -25,7 +26,7 @@ function App(){
  const [metric,inspect]=useState('계획')
  const [now,tick]=useState(kst())
  useEffect(()=>{
-   const cancel=listen(d=>{setData(d);setReady(true)},()=>setError('서버에서 기록을 읽지 못했습니다. 연결과 권한을 확인해 주세요.'))
+   const cancel=listen(d=>{setData(d);setReady(true)},(e)=>{setData(empty);setReady(false);setError('기록을 읽지 못했습니다. 다시 로그인해 주세요.');if(e?.code==='permission-denied') auth.signOut()})
    const timer=setInterval(()=>tick(kst()),30000)
    return ()=>{cancel();clearInterval(timer)}
  },[])
@@ -92,7 +93,7 @@ function App(){
  return <>
  <header><div className="line wrap"><b><BookOpen/> 하루결</b><button disabled={!ready} onClick={download}><Download/>전체 내보내기</button></div></header>
  <main className="wrap">
- <aside>지금은 로그인이 없어 링크를 아는 사람은 누구나 볼 수 있습니다. 남이 봐도 괜찮은 내용만 넣으세요.</aside>
+ <Account/>{ready&&<Study rows={data.study}/>}
  {error&&!edit&&<p role="alert">{error}</p>}
  <div className="line title"><div><small>{now.slice(0,10)} · 서울 KST</small><h1>계획과 기록</h1></div>
  <button className="primary" disabled={!ready} onClick={()=>open({kind:'plans'})}><Plus/>새 계획</button></div>
@@ -140,5 +141,4 @@ function App(){
  <div className="tools"><button type="button" disabled={busy} onClick={()=>{setError('');open(null)}}>취소</button><button className="primary" disabled={busy}>{busy?'저장 중…':'저장'}</button></div></form></dialog>}
  </>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
-
+createRoot(document.getElementById('root')!).render(<Gate><App/></Gate>)

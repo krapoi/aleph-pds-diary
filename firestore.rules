@@ -1,6 +1,42 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    match /revoked/{uid} {
+      allow create, update: if owner(uid) && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
+    }
+    match /users/{uid} {
+    function active() {
+      let cutoff = /databases/$(database)/documents/revoked/$(uid);
+      return owner(uid) && request.time.toMillis() < (request.auth.token.auth_time + 86400) * 1000
+        && (!exists(cutoff) || request.auth.token.auth_time * 1000 > get(cutoff).data.at.toMillis());
+    }
+    match /{kind}/{key} {
+      allow delete: if active() && kind in ['plans','tasks','logs','reviews','revisions','completions','study'];
+    }
+    function earlier(key) {
+      let prior = get(/databases/$(database)/documents/users/$(uid)/study/$(key)).data.at;
+      return (prior + duration.value(9,'h')).date() < (request.time + duration.value(9,'h')).date();
+    }
+    function ordered(key) {
+      
+      return key == 'setup'
+        || (key == 'd1' && exists(/databases/$(database)/documents/users/$(uid)/study/setup))
+        || (key == 'd2' && earlier('d1'))
+        || (key == 'change' && exists(/databases/$(database)/documents/users/$(uid)/study/d2) && !exists(/databases/$(database)/documents/users/$(uid)/study/d3)
+          && request.resource.data.refs == ['d1','d2'] && validText(request.resource.data.reason))
+        || (key == 'd3' && earlier('d2') && exists(/databases/$(database)/documents/users/$(uid)/study/change))
+        || (key == 'd4' && earlier('d3'))
+        || (key == 'd5' && earlier('d4'));
+    }
+    match /study/{key} {
+      allow read: if active();
+      allow create: if active() && ordered(key) && request.resource.data.at == request.time
+        && ((key.matches('d[1-5]') && request.resource.data.minutes is int && request.resource.data.minutes >= 0
+        && request.resource.data.minutes <= 1440) || key in ['setup','change']);
+    }
     function validText(s) { return s is string && s.size() > 0 && s.size() <= 500; }
     function base(d) {
       return d.version is int && d.updated is string && d.updated.size() == 24
@@ -11,61 +47,62 @@ service cloud.firestore {
         && d.minutes is int && d.minutes > 0 && d.minutes <= 5256000;
     }
     function planExists(id) {
-      return id is string && exists(/databases/$(database)/documents/plans/$(id));
+      return id is string && exists(/databases/$(database)/documents/users/$(uid)/plans/$(id));
     }
     match /plans/{id} {
-      allow read: if true;
-      allow create, update: if common(request.resource.data) && validPlan(request.resource.data);
+      allow read: if active();
+      allow create, update: if active() && common(request.resource.data) && validPlan(request.resource.data);
       function validPlan(d) {
         let rev = id + '_' + string(d.version);
         return d.keys().hasOnly(['title','priority','minutes','goal','start','end','updated','version','review','improvement'])
           && validText(d.goal) && validText(d.start) && validText(d.end) && d.start <= d.end
           && (!('review' in d) || validText(d.review)) && (!('improvement' in d) || validText(d.improvement))
-          && getAfter(/databases/$(database)/documents/revisions/$(rev)).data.plan == id;
+          && getAfter(/databases/$(database)/documents/users/$(uid)/revisions/$(rev)).data.plan == id;
       }
     }
     match /revisions/{id} {
-      allow read: if true;
-      allow create: if revision(request.resource.data);
+      allow read: if active();
+      allow create: if active() && revision(request.resource.data);
       function revision(d) {
-        let p = getAfter(/databases/$(database)/documents/plans/$(d.plan)).data;
+        let p = getAfter(/databases/$(database)/documents/users/$(uid)/plans/$(d.plan)).data;
         return id == d.plan + '_' + string(p.version) && d.diff(p).affectedKeys().hasOnly(['plan']);
       }
     }
     match /tasks/{id} {
-      allow read: if true;
-      allow create, update: if common(request.resource.data) && task(request.resource.data);
+      allow read: if active();
+      allow create, update: if active() && common(request.resource.data) && task(request.resource.data);
       function task(d) {
         return d.keys().hasOnly(['title','minutes','due','priority','tag','done','deleted','plan','version','updated'])
           && planExists(d.plan) && validText(d.due) && validText(d.tag) && d.deleted is bool && d.done is bool
           && (resource == null ? !d.done && !d.deleted :
             !resource.data.deleted && d.plan == resource.data.plan &&
-            (d.done == resource.data.done || getAfter(/databases/$(database)/documents/completions/$(id)).data.done == d.done));
+            (d.done == resource.data.done || getAfter(/databases/$(database)/documents/users/$(uid)/completions/$(id)).data.done == d.done));
       }
     }
     match /completions/{id} {
-      allow read: if true;
-      allow create, update: if request.resource.data.keys().hasOnly(['done','updated','task'])
+      allow read: if active();
+      allow create, update: if active() && request.resource.data.keys().hasOnly(['done','updated','task'])
         && request.resource.data.task == id && request.resource.data.updated is string
-        && getAfter(/databases/$(database)/documents/tasks/$(id)).data.done == request.resource.data.done
-        && get(/databases/$(database)/documents/tasks/$(id)).data.done != request.resource.data.done;
+        && getAfter(/databases/$(database)/documents/users/$(uid)/tasks/$(id)).data.done == request.resource.data.done
+        && get(/databases/$(database)/documents/users/$(uid)/tasks/$(id)).data.done != request.resource.data.done;
     }
     match /logs/{id} {
-      allow read: if true;
-      allow create, update: if (resource == null || request.resource.data.task == resource.data.task)
+      allow read: if active();
+      allow create, update: if active() && (resource == null || request.resource.data.task == resource.data.task)
         && validLog(request.resource.data);
       function validLog(d) {
         return base(d) && d.keys().hasOnly(['task','from','to','minutes','reason','version','updated'])
-          && get(/databases/$(database)/documents/tasks/$(d.task)).data.deleted == false
+          && get(/databases/$(database)/documents/users/$(uid)/tasks/$(d.task)).data.deleted == false
           && validText(d.from) && validText(d.to) && d.from < d.to && d.minutes is int && d.minutes > 0
           && d.reason is string && d.reason.size() <= 500;
       }
     }
     match /reviews/{id} {
-      allow read: if true;
-      allow create, update: if (resource == null || request.resource.data.plan == resource.data.plan)
+      allow read: if active();
+      allow create, update: if active() && (resource == null || request.resource.data.plan == resource.data.plan)
         && base(request.resource.data) && request.resource.data.keys().hasOnly(['plan','note','improve','version','updated'])
         && planExists(request.resource.data.plan) && validText(request.resource.data.note) && validText(request.resource.data.improve);
     }
   }
+}
 }

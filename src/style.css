@@ -33,3 +33,9 @@ label{display:block;font-size:15px;margin:10px 0}
 label input,label select{display:block;width:100%;margin-top:3px}
 [role=alert]{color:#9b301a}
 
+.entry{min-height:100svh;display:grid;place-items:center;padding:22px;background:linear-gradient(148deg,#143f36 0%,#246456 45%,#edf2e7 45%)}
+.entry form{width:100%;box-shadow:0 20px 60px #102f2520;padding:clamp(22px,5vw,42px)}
+.entry h1{margin:20px 0 6px}.entry b,summary{color:#12634f;font-weight:700}
+.entry label,.account label{display:block;margin:16px 0}
+.entry button{width:100%;margin:5px 0}.account{margin-top:20px;padding:16px}
+summary{cursor:pointer}details p,details form{margin:14px 0}details form{max-width:none}
